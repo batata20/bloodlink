@@ -11,10 +11,13 @@ if (!isPost() || !AuthC::validCsrf($_POST['csrf_token'] ?? null)) {
 
 $ctrl = new GouvernoratC();
 $id = (int) ($_POST['id'] ?? 0);
+$nb = $ctrl->nbCentres($id);
 
-if ($ctrl->deleteGouvernorat($id)) {
-    flash('ok', 'Élément supprimé.');
+if ($nb > 0) {
+    flash('error', "Suppression impossible : $nb centre(s) sont rattachés à ce gouvernorat.");
+} elseif ($ctrl->deleteGouvernorat($id)) {
+    flash('ok', 'Gouvernorat supprimé.');
 } else {
-    flash('error', 'Suppression impossible : des données liées existent ou l\'élément est introuvable.');
+    flash('error', 'Suppression impossible ou gouvernorat introuvable.');
 }
 redirect('Views/back/gouvernorats/liste_gouvernorats.php');

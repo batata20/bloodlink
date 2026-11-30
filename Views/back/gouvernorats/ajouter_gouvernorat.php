@@ -19,7 +19,7 @@ if (isPost()) {
                 flash('ok', 'Enregistrement effectué.');
                 redirect('Views/back/gouvernorats/liste_gouvernorats.php');
             }
-            $erreurs[] = "Enregistrement impossible : ce gouvernorat existe déjà.";
+            $erreurs[] = 'Enregistrement impossible.';
         }
     }
 }

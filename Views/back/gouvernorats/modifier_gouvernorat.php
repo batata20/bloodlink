@@ -20,13 +20,13 @@ if (isPost()) {
     } else {
         $gouvernorat = Gouvernorat::fromArray($_POST);
         $gouvernorat->setId($id);
-        $erreurs = $ctrl->valider($gouvernorat);
+        $erreurs = $ctrl->valider($gouvernorat, $id);
         if (!$erreurs) {
             if ($ctrl->updateGouvernorat($gouvernorat, $id)) {
                 flash('ok', 'Modification enregistrée.');
                 redirect('Views/back/gouvernorats/liste_gouvernorats.php');
             }
-            $erreurs[] = "Enregistrement impossible : ce gouvernorat existe déjà.";
+            $erreurs[] = 'Enregistrement impossible.';
         }
     }
 }
