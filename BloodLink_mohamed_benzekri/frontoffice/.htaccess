@@ -1,0 +1,6 @@
+Options -Indexes
+RewriteEngine On
+# Fichiers partiels (inclus par PHP uniquement)
+RewriteRule ^(?:.*/)?(?:partials/|_[^/]+\.php$) - [F,NC]
+# Modules non installés dans cette édition
+RewriteRule ^(?:annuler_reservation|inscription|mot_de_passe_oublie|reinitialiser_mot_de_passe|reserver)\.php(?:/|$) - [R=404,L,NC]

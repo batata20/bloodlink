@@ -1,0 +1,6 @@
+Options -Indexes
+RewriteEngine On
+# Fichiers partiels / layout (inclus par PHP uniquement)
+RewriteRule ^(?:.*/)?(?:partials/|_[^/]+\.php$|layout\.php$) - [F,NC]
+# Modules non installés dans cette édition
+RewriteRule ^(?:notifications|reservations|utilisateurs)(?:/|$) - [R=404,L,NC]
