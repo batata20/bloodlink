@@ -5,6 +5,18 @@ $currentPage = $currentPage ?? pageCourante();
 $menuBack = [
     ['demandes', 'Demandes de sang', '&#127384;', 'staff', 'Views/back/demandes/liste_demandes.php'],
     ['dons', 'Dons', '&#127873;', 'admin', 'Views/back/dons/liste_dons.php'],
+    ['centres', 'Centres', '&#127973;', 'admin', 'Views/back/centres/liste_centres.php'],
+    ['gouvernorats', 'Gouvernorats', '&#127757;', 'admin', 'Views/back/gouvernorats/liste_gouvernorats.php'],
+    ['besoins', 'Besoins en sang', '&#128137;', 'staff', 'Views/back/besoins/liste_besoins.php'],
+    ['campagnes', 'Campagnes', '&#128226;', 'staff', 'Views/back/campagnes/liste_campagnes.php'],
+    ['sponsors', 'Sponsors', '&#129309;', 'admin', 'Views/back/sponsors/liste_sponsors.php'],
+    ['contrats', 'Contrats', '&#128196;', 'admin', 'Views/back/contrats/liste_contrats.php'],
+    ['categories', 'Catégories', '&#127991;', 'admin', 'Views/back/categories/liste_categories.php'],
+    ['articles', 'Articles', '&#128240;', 'admin', 'Views/back/articles/liste_articles.php'],
+    ['commentaires', 'Commentaires', '&#128172;', 'admin', 'Views/back/commentaires/liste_commentaires.php'],
+    ['reservations', 'Réservations', '&#128197;', 'staff', 'Views/back/reservations/liste_reservations.php'],
+    ['notifications', 'Notifications', '&#128276;', 'admin', 'Views/back/notifications/liste_notifications.php'],
+    ['utilisateurs', 'Comptes utilisateurs', '&#128101;', 'admin', 'Views/back/utilisateurs/liste_utilisateurs.php'],
 ];
 ?>
 
