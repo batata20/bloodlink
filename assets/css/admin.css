@@ -100,3 +100,12 @@ input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: #b5333f
 .bar-row.bar-row-pct small { text-align: right; }
 .bar-row.bar-row-pct b { text-align: right; }
 .bar-total { margin: 10px 0 0; font-size: 12px; }
+
+/* Demandes de sang et dons */
+.badge-in_progress { background: #e0ebf7; color: #1f4e8c; }
+.badge-fulfilled, .badge-public { background: #e1f3e8; color: #1d7a46; }
+.badge-private { background: #eceff3; color: #4a5565; }
+.pre-line { white-space: pre-line; }
+.badge-kind-blood { background: #fbe5e7; color: #B5333F; }
+.badge-kind-money { background: #fff3dc; color: #8a5a00; }
+[hidden] { display: none !important; }

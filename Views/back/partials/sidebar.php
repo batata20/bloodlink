@@ -3,6 +3,8 @@
 $role = $_SESSION['role'] ?? '';
 $currentPage = $currentPage ?? pageCourante();
 $menuBack = [
+    ['demandes', 'Demandes de sang', '&#127384;', 'staff', 'Views/back/demandes/liste_demandes.php'],
+    ['dons', 'Dons', '&#127873;', 'admin', 'Views/back/dons/liste_dons.php'],
     ['centres', 'Centres', '&#127973;', 'admin', 'Views/back/centres/liste_centres.php'],
     ['gouvernorats', 'Gouvernorats', '&#127757;', 'admin', 'Views/back/gouvernorats/liste_gouvernorats.php'],
     ['besoins', 'Besoins en sang', '&#128137;', 'staff', 'Views/back/besoins/liste_besoins.php'],
