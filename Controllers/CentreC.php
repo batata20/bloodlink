@@ -1,7 +1,7 @@
 <?php
-require_once __DIR__ . '/../config.php';
-require_once __DIR__ . '/../Models/Centre.php';
-require_once __DIR__ . '/GouvernoratC.php';
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../models/Centre.php';
+require_once __DIR__ . '/AdresseC.php';
 
 /**
  * Contrôleur des centres : CRUD (Chap. 6), jointures (Chap. 7) et règles métiers.
@@ -11,9 +11,10 @@ class CentreC
 {
     /** Cycle de vie d'un centre : statut actuel => statuts autorisés. */
     private const TRANSITIONS = [
-        'pending'   => ['validated'],
-        'validated' => ['suspended'],
-        'suspended' => ['validated'],
+        'pending'   => ['validated', 'banned'],
+        'validated' => ['suspended', 'banned'],
+        'suspended' => ['validated', 'banned'],
+        'banned'    => ['validated'],
     ];
 
     public const CAPACITE_MAX = 500;
@@ -39,38 +40,75 @@ class CentreC
     // ------------------------------------------------------------------
 
     /** Règle métier : un nouveau centre est TOUJOURS « en attente », quoi que contienne le formulaire. */
-    public function addCentre($centre)
+    /**
+     * Crée obligatoirement l'adresse et le centre ensemble.
+     * La transaction évite toute adresse orpheline si l'insertion du centre échoue.
+     */
+    public function addCentreAvecAdresse($centre, $adresse)
     {
-        $sql = "INSERT INTO centres (name, address, phone, email, capacity, opening_time, closing_time,
-                                     latitude, longitude, status, gouvernorat_id)
-                VALUES (:name, :address, :phone, :email, :capacity, :opening_time, :closing_time,
-                        :latitude, :longitude, 'pending', :gouvernorat_id)";
         $db = config::getConnexion();
         try {
+            $db->beginTransaction();
+            // Autorisation limitée à cette connexion et à cette transaction :
+            // le trigger SQL refuse les insertions d'adresses indépendantes.
+            $db->exec('SET @bloodlink_relation_write = 1');
+            $adresseId = (new AdresseC())->insererDansTransaction($db, $adresse);
+            $centre->setAdresseId($adresseId);
+            $centre->setAddress($adresse->getName());
+            $centre->setPostalCode($adresse->getCode());
+
+            $sql = "INSERT INTO centres (name, address, phone, email, capacity, opening_time, closing_time,
+                                         latitude, longitude, status, adresse_id, postal_code)
+                    VALUES (:name, :address, :phone, :email, :capacity, :opening_time, :closing_time,
+                            :latitude, :longitude, 'pending', :adresse_id, :postal_code)";
             $query = $db->prepare($sql);
             $query->execute($this->parametres($centre));
+            $db->exec('SET @bloodlink_relation_write = 0');
+            $db->commit();
             return true;
-        } catch (PDOException $e) {
+        } catch (Throwable $e) {
+            // La variable de session n'est pas transactionnelle : toujours la réinitialiser.
+            try { $db->exec('SET @bloodlink_relation_write = 0'); } catch (Throwable $ignored) {}
+            if ($db->inTransaction()) $db->rollBack();
             error_log($e->getMessage());
             return false;
         }
     }
 
-    /** Jointure INNER JOIN : chaque centre avec le nom de son gouvernorat. Filtres facultatifs. */
-    public function listeCentres($gouvernorat = null, $statut = null)
+    /** Ancien point d'entrée : la création sans adresse est désormais refusée. */
+    public function addCentre($centre)
     {
-        $sql = "SELECT c.*, g.name AS gouvernorat
+        return false;
+    }
+
+    /** Jointure INNER JOIN : chaque centre avec le nom de son adresse. Filtres facultatifs. */
+    public function listeCentres($adresse = null, $statut = null, $recherche = null, $ville = null)
+    {
+        $sql = "SELECT c.*, g.name AS adresse
                 FROM centres c
-                INNER JOIN gouvernorats g ON g.id = c.gouvernorat_id
+                INNER JOIN adresses g ON g.id = c.adresse_id
                 WHERE 1 = 1";
         $params = [];
-        if ($gouvernorat) {
+        if ($adresse) {
             $sql .= ' AND g.id = :g';
-            $params['g'] = $gouvernorat;
+            $params['g'] = $adresse;
+        }
+        if ($ville) {
+            // filtre par gouvernorat (table villes)
+            $sql .= ' AND g.ville_id = :v';
+            $params['v'] = $ville;
         }
         if ($statut) {
             $sql .= ' AND c.status = :s';
             $params['s'] = $statut;
+        }
+        if (is_string($recherche) && trim($recherche) !== '') {
+            $sql .= ' AND (c.name LIKE :q1 OR c.address LIKE :q2 OR c.postal_code LIKE :q3 OR g.name LIKE :q4)';
+            $motif = '%' . addcslashes(trim($recherche), '%_\\') . '%';
+            $params['q1'] = $motif;
+            $params['q2'] = $motif;
+            $params['q3'] = $motif;
+            $params['q4'] = $motif;
         }
         $sql .= ' ORDER BY c.name';
         return $this->lignes($sql, $params);
@@ -92,18 +130,35 @@ class CentreC
     }
 
     /** Le statut n'est volontairement PAS modifiable ici : il ne change que par changerStatut(). */
-    public function updateCentre($centre, $id)
+    public function updateCentre($centre, $id, $adresse = null)
     {
-        $sql = "UPDATE centres SET name = :name, address = :address, phone = :phone, email = :email,
-                       capacity = :capacity, opening_time = :opening_time, closing_time = :closing_time,
-                       latitude = :latitude, longitude = :longitude, gouvernorat_id = :gouvernorat_id
-                WHERE id = :id";
         $db = config::getConnexion();
         try {
+            $db->beginTransaction();
+            $courant = $db->prepare('SELECT adresse_id FROM centres WHERE id = :id FOR UPDATE');
+            $courant->execute(['id' => (int) $id]);
+            $adresseId = $courant->fetchColumn();
+            if (!$adresseId) throw new RuntimeException('Centre ou adresse liée introuvable.');
+
+            if ($adresse !== null) {
+                (new AdresseC())->modifierDansTransaction($db, $adresse, (int) $adresseId);
+                $centre->setAddress($adresse->getName());
+                $centre->setPostalCode($adresse->getCode());
+                $centre->setAdresseId((int) $adresseId);
+            }
+
+            $sql = "UPDATE centres SET name = :name, address = :address, phone = :phone, email = :email,
+                           capacity = :capacity, opening_time = :opening_time, closing_time = :closing_time,
+                           latitude = :latitude, longitude = :longitude, postal_code = :postal_code
+                    WHERE id = :id";
             $query = $db->prepare($sql);
-            $query->execute($this->parametres($centre) + ['id' => $id]);
+            $params = $this->parametres($centre);
+            unset($params['adresse_id']);
+            $query->execute($params + ['id' => (int) $id]);
+            $db->commit();
             return true;
-        } catch (PDOException $e) {
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
             error_log($e->getMessage());
             return false;
         }
@@ -112,15 +167,31 @@ class CentreC
     /** Refuse la suppression tant que raisonsBlocageSuppression() renvoie quelque chose. */
     public function deleteCentre($id)
     {
-        if ($this->raisonsBlocageSuppression($id)) {
-            return false;
-        }
+        if ($this->raisonsBlocageSuppression($id)) return false;
         $db = config::getConnexion();
         try {
-            $query = $db->prepare("DELETE FROM centres WHERE id = :id");
-            $query->execute(['id' => $id]);
-            return $query->rowCount() > 0;
-        } catch (PDOException $e) {
+            $db->beginTransaction();
+            // Le trigger interdit les suppressions directes qui laisseraient une adresse orpheline.
+            $db->exec('SET @bloodlink_relation_write = 1');
+            $q = $db->prepare('SELECT adresse_id FROM centres WHERE id = :id FOR UPDATE');
+            $q->execute(['id' => (int) $id]);
+            $adresseId = $q->fetchColumn();
+            if (!$adresseId) { $db->rollBack(); return false; }
+
+            $q = $db->prepare('DELETE FROM centres WHERE id = :id');
+            $q->execute(['id' => (int) $id]);
+            if ($q->rowCount() !== 1) throw new RuntimeException('Suppression du centre impossible.');
+
+            // L'adresse est dépendante du centre : elle est supprimée dans la même transaction.
+            $q = $db->prepare('DELETE FROM adresses WHERE id = :id');
+            $q->execute(['id' => (int) $adresseId]);
+            if ($q->rowCount() !== 1) throw new RuntimeException('Suppression de l’adresse liée impossible.');
+            $db->exec('SET @bloodlink_relation_write = 0');
+            $db->commit();
+            return true;
+        } catch (Throwable $e) {
+            try { $db->exec('SET @bloodlink_relation_write = 0'); } catch (Throwable $ignored) {}
+            if ($db->inTransaction()) $db->rollBack();
             error_log($e->getMessage());
             return false;
         }
@@ -138,7 +209,8 @@ class CentreC
             'closing_time' => $centre->getClosingTime(),
             'latitude' => $centre->getLatitude() === '' ? null : $centre->getLatitude(),
             'longitude' => $centre->getLongitude() === '' ? null : $centre->getLongitude(),
-            'gouvernorat_id' => $centre->getGouvernoratId(),
+            'adresse_id' => $centre->getAdresseId(),
+            'postal_code' => $centre->getPostalCode(),
         ];
     }
 
@@ -166,14 +238,11 @@ class CentreC
         if (trim((string) ($c['address'] ?? '')) === '') {
             $manquants[] = 'adresse';
         }
+        if (!preg_match('/^[0-9]{4}$/', (string) ($c['postal_code'] ?? ''))) {
+            $manquants[] = 'code postal';
+        }
         if (trim((string) ($c['phone'] ?? '')) === '') {
             $manquants[] = 'téléphone';
-        }
-        if (trim((string) ($c['email'] ?? '')) === '') {
-            $manquants[] = 'e-mail';
-        }
-        if ((string) ($c['latitude'] ?? '') === '' || (string) ($c['longitude'] ?? '') === '') {
-            $manquants[] = 'position GPS';
         }
         return $manquants;
     }
@@ -279,10 +348,15 @@ class CentreC
      * $id : null à l'ajout. Pour une modification, $centre->getStatus() doit contenir
      * le statut lu EN BASE (un centre validé doit garder un dossier complet).
      */
-    public function valider($centre, $id = null)
+    public function valider($centre, $id = null, $verifierAdresseLiee = true)
     {
         $c = $centre;
         $erreurs = [];
+        $adresseLiee = $verifierAdresseLiee && $c->getAdresseId() ? (new AdresseC())->getAdresse($c->getAdresseId()) : null;
+        if ($adresseLiee) {
+            $c->setAddress($adresseLiee['name']);
+            $c->setPostalCode($adresseLiee['code']);
+        }
         $longueur = mb_strlen($c->getName());
 
         if ($c->getName() === '') {
@@ -324,10 +398,13 @@ class CentreC
             $erreurs[] = 'Horaires : la fermeture doit être au moins 2 heures après l\'ouverture.';
         }
 
-        $erreurs = array_merge($erreurs, GouvernoratC::erreursPosition($c->getLatitude(), $c->getLongitude()));
+        $erreurs = array_merge($erreurs, AdresseC::erreursPosition($c->getLatitude(), $c->getLongitude()));
 
-        if (!$c->getGouvernoratId() || !(new GouvernoratC())->getGouvernorat($c->getGouvernoratId())) {
-            $erreurs[] = 'Gouvernorat : choisissez un gouvernorat existant.';
+        if (!preg_match('/^[0-9]{4}$/', $c->getPostalCode())) {
+            $erreurs[] = 'Code postal : saisissez un code postal tunisien à 4 chiffres.';
+        }
+        if ($verifierAdresseLiee && (!$c->getAdresseId() || !(new AdresseC())->getAdresse($c->getAdresseId()))) {
+            $erreurs[] = 'Adresse : choisissez une adresse physique existante et non déjà affectée à un autre centre.';
         }
 
         if ($id !== null && $c->getStatus() === 'validated' && self::elementsManquants($c->toArray())) {
@@ -370,10 +447,10 @@ class CentreC
         return $this->lignes("SELECT id, name AS label FROM centres ORDER BY label");
     }
 
-    public function centresValides($gouvernorat = null)
+    public function centresValides($adresse = null)
     {
-        $centres = $this->listeCentres($gouvernorat, 'validated');
-        usort($centres, fn($a, $b) => [$a['gouvernorat'], $a['name']] <=> [$b['gouvernorat'], $b['name']]);
+        $centres = $this->listeCentres($adresse, 'validated');
+        usort($centres, fn($a, $b) => [$a['adresse'], $a['name']] <=> [$b['adresse'], $b['name']]);
         return $centres;
     }
 
@@ -468,35 +545,42 @@ class CentreC
 
     /**
      * Recherche du Front Office (centres validés uniquement).
-     * Filtres : gouvernorat, region, q (nom ou adresse), groupe (du donneur), lat + lng (position).
+     * Filtres : adresse, region, q (nom ou adresse), groupe (du donneur), lat + lng (position).
      * Tri : par distance si une position est fournie, sinon par score de besoin si un groupe est
-     * choisi, sinon par gouvernorat puis nom.
+     * choisi, sinon par adresse puis nom.
      */
     public function rechercherCentres(array $filtres = [])
     {
-        $sql = "SELECT c.*, g.name AS gouvernorat, g.region
+        $sql = "SELECT c.*, g.name AS adresse, g.region,
+                       g.latitude AS adresse_lat, g.longitude AS adresse_lng
                 FROM centres c
-                INNER JOIN gouvernorats g ON g.id = c.gouvernorat_id
+                INNER JOIN adresses g ON g.id = c.adresse_id
                 WHERE c.status = 'validated'";
         $params = [];
-        if (!empty($filtres['gouvernorat'])) {
+        if (!empty($filtres['adresse'])) {
             $sql .= ' AND g.id = :g';
-            $params['g'] = (int) $filtres['gouvernorat'];
+            $params['g'] = (int) $filtres['adresse'];
+        }
+        if (!empty($filtres['postal_code'])) {
+            $sql .= ' AND c.postal_code = :postal_code';
+            $params['postal_code'] = $filtres['postal_code'];
         }
         if (!empty($filtres['region'])) {
             $sql .= ' AND g.region = :r';
             $params['r'] = $filtres['region'];
         }
         if (($filtres['q'] ?? '') !== '') {
-            $sql .= ' AND (c.name LIKE :q1 OR c.address LIKE :q2)';
+            $sql .= ' AND (c.name LIKE :q1 OR c.address LIKE :q2 OR c.postal_code LIKE :q3)';
             $motif = '%' . addcslashes($filtres['q'], '%_\\') . '%';
             $params['q1'] = $motif;
             $params['q2'] = $motif;
+            $params['q3'] = $motif;
         }
         $sql .= ' ORDER BY g.name, c.name';
         $centres = $this->lignes($sql, $params);
 
         $groupe = $filtres['groupe'] ?? null;
+        if ($groupe === 'unknown') { $groupe = null; }
         $compatibles = $groupe ? $this->besoinsCompatibles($groupe) : [];
         $position = isset($filtres['lat'], $filtres['lng']);
         $resultat = [];
@@ -508,6 +592,15 @@ class CentreC
             $c['score'] = $compatibles[(int) $c['id']]['score'] ?? 0;
             $c['groupes_compatibles'] = $compatibles[(int) $c['id']]['groupes'] ?? [];
             $c['ouvert'] = self::estDansLesHoraires($c);
+            // Un centre sans coordonnées GPS utilise celles du chef-lieu de son adresse (position
+            // approximative) : tous les centres peuvent ainsi être placés sur la carte et comparés.
+            $c['position_approx'] = false;
+            if (($c['latitude'] === null || $c['longitude'] === null)
+                && $c['adresse_lat'] !== null && $c['adresse_lng'] !== null) {
+                $c['latitude'] = $c['adresse_lat'];
+                $c['longitude'] = $c['adresse_lng'];
+                $c['position_approx'] = true;
+            }
             $c['distance'] = ($position && $c['latitude'] !== null && $c['longitude'] !== null)
                 ? round(self::distanceKm($filtres['lat'], $filtres['lng'], $c['latitude'], $c['longitude']), 1)
                 : null;
@@ -520,10 +613,56 @@ class CentreC
         } elseif ($groupe) {
             usort($resultat, fn($a, $b) => $b['score'] <=> $a['score']);
         }
+        // « N centres les plus proches » : on garde les N premiers après le tri (1 = le plus proche).
+        if (!empty($filtres['limite'])) {
+            $resultat = array_slice($resultat, 0, (int) $filtres['limite']);
+        }
         return $resultat;
     }
 
-    /** Les $limite centres validés les plus proches d'un point (repli si un gouvernorat n'en a aucun). */
+    /** Les $limite centres validés les plus proches d'un point (repli si un adresse n'en a aucun). */
+    /**
+     * Point de référence pour « les centres les plus proches » quand le visiteur n'a donné ni GPS
+     * ni adresse géocodée : on déduit une zone de ses filtres (adresse > code postal > région).
+     * Jointure adresses (chef-lieu) ; retourne ['lat', 'lng', 'label'] ou null.
+     */
+    public function pointReference(array $filtres)
+    {
+        if (!empty($filtres['adresse'])) {
+            $l = $this->lignes('SELECT name, latitude, longitude FROM adresses
+                                WHERE id = :id AND latitude IS NOT NULL AND longitude IS NOT NULL',
+                ['id' => (int) $filtres['adresse']]);
+            if ($l) {
+                return ['lat' => (float) $l[0]['latitude'], 'lng' => (float) $l[0]['longitude'], 'label' => $l[0]['name']];
+            }
+        }
+        if (!empty($filtres['postal_code'])) {
+            $l = $this->lignes('SELECT name, latitude, longitude FROM adresses
+                                WHERE code = :cp AND latitude IS NOT NULL AND longitude IS NOT NULL',
+                ['cp' => $filtres['postal_code']]);
+            if ($l) {
+                return ['lat' => (float) $l[0]['latitude'], 'lng' => (float) $l[0]['longitude'], 'label' => $l[0]['name'] . ' (' . $filtres['postal_code'] . ')'];
+            }
+            $l = $this->lignes("SELECT AVG(COALESCE(c.latitude, g.latitude)) AS lat, AVG(COALESCE(c.longitude, g.longitude)) AS lng
+                                FROM centres c INNER JOIN adresses g ON g.id = c.adresse_id
+                                WHERE c.postal_code = :cp AND c.status = 'validated'",
+                ['cp' => $filtres['postal_code']]);
+            if ($l && $l[0]['lat'] !== null) {
+                return ['lat' => (float) $l[0]['lat'], 'lng' => (float) $l[0]['lng'], 'label' => 'code postal ' . $filtres['postal_code']];
+            }
+        }
+        if (!empty($filtres['region'])) {
+            $l = $this->lignes('SELECT AVG(latitude) AS lat, AVG(longitude) AS lng FROM adresses
+                                WHERE region = :r AND latitude IS NOT NULL AND longitude IS NOT NULL',
+                ['r' => $filtres['region']]);
+            if ($l && $l[0]['lat'] !== null) {
+                return ['lat' => (float) $l[0]['lat'], 'lng' => (float) $l[0]['lng'],
+                        'label' => labels()['region'][$filtres['region']] ?? $filtres['region']];
+            }
+        }
+        return null;
+    }
+
     public function centresProches($lat, $lng, $limite = 3, $groupe = null)
     {
         $tous = $this->rechercherCentres(['lat' => (float) $lat, 'lng' => (float) $lng, 'groupe' => $groupe]);

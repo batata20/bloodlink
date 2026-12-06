@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../config/config.php';
 
 class DashboardC
 {
@@ -149,11 +149,11 @@ class DashboardC
              GROUP BY c.id, c.name ORDER BY total DESC, c.name'), 'name');
     }
 
-    /** Admin : centres répartis par gouvernorat. */
-    public function centresParGouvernorat()
+    /** Admin : centres répartis par adresse. */
+    public function centresParAdresse()
     {
         return $this->repartition($this->lignes(
-            'SELECT g.name, COUNT(c.id) AS total FROM gouvernorats g LEFT JOIN centres c ON c.gouvernorat_id = g.id
+            'SELECT g.name, COUNT(c.id) AS total FROM adresses g LEFT JOIN centres c ON c.adresse_id = g.id
              GROUP BY g.id, g.name ORDER BY total DESC, g.name'), 'name');
     }
 

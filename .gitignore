@@ -1,11 +1,23 @@
-config.local.php
-.env
+# Configuration locale et secrets
+/config/config.local.php
+/config/config.admin.local.php
+/.env
+/.env.*
+!.env.example
+
+# Fichiers temporaires / journaux
+*.log
+*.tmp
+*.swp
 .DS_Store
 Thumbs.db
-.idea/
-.vscode/
-vendor/
-node_modules/
-*.log
-uploads/photos/*
-!uploads/photos/.htaccess
+
+# Dépendances et outils locaux
+/vendor/
+/node_modules/
+/.idea/
+/.vscode/
+
+# Sauvegardes locales
+*.sql~
+*.zip

@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../config.php';
-require_once __DIR__ . '/../Models/Need.php';
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../models/Need.php';
 
 class NeedC
 {
@@ -121,21 +121,22 @@ class NeedC
         return $erreurs;
     }
 
-    public function besoinsFiltres($groupe = null, $gouvernorat = null, $limite = 100)
+    public function besoinsFiltres($groupe = null, $ville = null, $limite = 100)
     {
-        $sql = "SELECT n.*, c.name AS centre, g.name AS gouvernorat
+        $sql = "SELECT n.*, c.name AS centre, g.name AS adresse
                 FROM needs n
                 INNER JOIN centres c ON c.id = n.centre_id
-                INNER JOIN gouvernorats g ON g.id = c.gouvernorat_id
+                INNER JOIN adresses g ON g.id = c.adresse_id
                 WHERE c.status = 'validated'";
         $params = [];
         if ($groupe) {
             $sql .= ' AND n.blood_group = :b';
             $params['b'] = $groupe;
         }
-        if ($gouvernorat) {
-            $sql .= ' AND g.id = :g';
-            $params['g'] = $gouvernorat;
+        if ($ville) {
+            // filtre par gouvernorat (table villes) : on garde les centres dont l'adresse appartient à cette ville
+            $sql .= ' AND g.ville_id = :v';
+            $params['v'] = $ville;
         }
         $sql .= " ORDER BY FIELD(n.urgency, 'urgent', 'medium', 'low'), n.quantity DESC LIMIT " . (int) $limite;
         $db = config::getConnexion();

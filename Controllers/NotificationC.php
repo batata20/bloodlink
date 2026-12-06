@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../config.php';
-require_once __DIR__ . '/../Models/Notification.php';
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../models/Notification.php';
 
 class NotificationC
 {
