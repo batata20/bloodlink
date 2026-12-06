@@ -14,6 +14,9 @@
         <?php endif; ?>
         · <?= e(dateFr($d['created_at'])) ?>
     </p>
+    <?php if (!empty($d['request_id'])): ?>
+        <p class="muted">En réponse à la demande #<?= (int) $d['request_id'] ?> · <?= e($d['demande_sujet'] ?? '') ?></p>
+    <?php endif; ?>
     <p class="pre-line"><?= e($d['description']) ?></p>
     <?php if ($estMoi): ?>
         <div class="actions">

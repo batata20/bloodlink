@@ -77,8 +77,10 @@ CREATE TABLE IF NOT EXISTS donations (
     amount DECIMAL(10,2) NULL,
     description TEXT NOT NULL,
     visibility ENUM('public','private') NOT NULL DEFAULT 'public',
+    request_id INT NULL, -- relation 1-N : une demande (blood_requests) reçoit plusieurs dons ; NULL = don spontané
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_don_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    CONSTRAINT fk_don_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_don_request FOREIGN KEY (request_id) REFERENCES blood_requests(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 INSERT IGNORE INTO gouvernorats (id, name) VALUES (1,'Tunis'),(2,'Sfax'),(3,'Sousse'),(4,'Ariana'),(5,'Nabeul');

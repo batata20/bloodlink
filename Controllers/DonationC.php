@@ -10,8 +10,8 @@ class DonationC
 {
     public function addDonation($don)
     {
-        $sql = "INSERT INTO donations (user_id, kind, blood_group, quantity, amount, description, visibility)
-                VALUES (:user_id, :kind, :blood_group, :quantity, :amount, :description, :visibility)";
+        $sql = "INSERT INTO donations (user_id, kind, blood_group, quantity, amount, description, visibility, request_id)
+                VALUES (:user_id, :kind, :blood_group, :quantity, :amount, :description, :visibility, :request_id)";
         $db = config::getConnexion();
         try {
             $query = $db->prepare($sql);
@@ -26,9 +26,10 @@ class DonationC
     /** Liste complète pour l'administrateur (identité toujours visible : modération). */
     public function listeDonations()
     {
-        $sql = "SELECT d.*, u.username AS donneur, u.phone AS telephone
+        $sql = "SELECT d.*, u.username AS donneur, u.phone AS telephone, r.subject AS demande_sujet
                 FROM donations d
                 INNER JOIN users u ON u.id = d.user_id
+                LEFT JOIN blood_requests r ON r.id = d.request_id
                 ORDER BY d.id DESC";
         $db = config::getConnexion();
         try {
@@ -59,7 +60,7 @@ class DonationC
     {
         $sql = "UPDATE donations
                 SET kind = :kind, blood_group = :blood_group, quantity = :quantity, amount = :amount,
-                    description = :description, visibility = :visibility
+                    description = :description, visibility = :visibility, request_id = :request_id
                 WHERE id = :id" . ($userId !== null ? " AND user_id = :uid" : '');
         $params = $this->champsSelonType($don) + ['id' => $id];
         if ($userId !== null) {
@@ -105,7 +106,32 @@ class DonationC
             'amount' => $argent ? number_format((float) $don->getAmount(), 2, '.', '') : null,
             'description' => $don->getDescription(),
             'visibility' => $don->getVisibility(),
+            'request_id' => $don->getRequestId() ?: null,
         ];
+    }
+
+    /** Vérifie que la demande référencée existe (côté 1 de la relation 1-N). */
+    private function demandeExiste($idDemande)
+    {
+        try {
+            $query = config::getConnexion()->prepare("SELECT 1 FROM blood_requests WHERE id = :id");
+            $query->execute(['id' => $idDemande]);
+            return (bool) $query->fetchColumn();
+        } catch (PDOException $e) {
+            error_log($e->getMessage());
+            return false;
+        }
+    }
+
+    /** Demandes proposables dans les formulaires (liste déroulante « Demande associée »). */
+    public function demandesPourSelect()
+    {
+        try {
+            return config::getConnexion()->query("SELECT id, subject, blood_group FROM blood_requests ORDER BY id DESC")->fetchAll();
+        } catch (PDOException $e) {
+            error_log($e->getMessage());
+            return [];
+        }
     }
 
     public function valider($don)
@@ -135,6 +161,9 @@ class DonationC
         if (!array_key_exists($don->getVisibility(), labels()['visibility'])) {
             $erreurs[] = "Visibilité : valeur invalide.";
         }
+        if ($don->getRequestId() !== null && !$this->demandeExiste($don->getRequestId())) {
+            $erreurs[] = "Demande associée : demande introuvable.";
+        }
         return $erreurs;
     }
 
@@ -145,11 +174,13 @@ class DonationC
      */
     public function donationsPubliques($groupe = null, $userId = null, $kind = null, $limite = 100)
     {
-        $sql = "SELECT d.id, d.user_id, d.kind, d.blood_group, d.quantity, d.amount, d.description, d.visibility, d.created_at,
+        $sql = "SELECT d.id, d.user_id, d.kind, d.blood_group, d.quantity, d.amount, d.description, d.visibility, d.request_id, d.created_at,
+                       r.subject AS demande_sujet,
                        CASE WHEN d.visibility = 'public' THEN u.username END AS donneur,
                        CASE WHEN d.visibility = 'public' THEN u.phone END AS telephone
                 FROM donations d
                 INNER JOIN users u ON u.id = d.user_id
+                LEFT JOIN blood_requests r ON r.id = d.request_id
                 WHERE 1 = 1";
         $params = [];
         if ($groupe) {

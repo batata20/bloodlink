@@ -32,6 +32,14 @@
         <label for="f_description">Description *</label>
         <textarea id="f_description" name="description" rows="4" minlength="5" maxlength="500" required data-label="Description"><?= e($val['description'] ?? '') ?></textarea>
 
+        <label for="f_request_id">Demande associée (facultatif)</label>
+        <select id="f_request_id" name="request_id" data-label="Demande associée">
+            <option value="">Aucune (don spontané)</option>
+            <?php foreach ((new DonationC())->demandesPourSelect() as $r): ?>
+                <option value="<?= (int) $r['id'] ?>" <?= (int) ($val['request_id'] ?? 0) === (int) $r['id'] ? 'selected' : '' ?>>#<?= (int) $r['id'] ?> · <?= e($r['subject']) ?> (<?= e($r['blood_group']) ?>)</option>
+            <?php endforeach; ?>
+        </select>
+
         <label for="f_visibility">Visibilité *</label>
         <select id="f_visibility" name="visibility" required data-label="Visibilité">
             <?php foreach (labels()['visibility'] as $cle => $texte): ?>
