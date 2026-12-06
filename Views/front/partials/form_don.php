@@ -31,6 +31,14 @@
     <textarea id="description" name="description" rows="4" minlength="5" maxlength="500" required data-label="Description"
               placeholder="Disponibilités, ville, motivation..."><?= e($val['description'] ?? '') ?></textarea>
 
+    <label for="request_id">Demande associée (facultatif)</label>
+    <select id="request_id" name="request_id" data-label="Demande associée">
+        <option value="">Aucune (don spontané)</option>
+        <?php foreach ((new DonationC())->demandesPourSelect() as $r): ?>
+            <option value="<?= (int) $r['id'] ?>" <?= (int) ($val['request_id'] ?? 0) === (int) $r['id'] ? 'selected' : '' ?>>#<?= (int) $r['id'] ?> · <?= e($r['subject']) ?> (<?= e($r['blood_group']) ?>)</option>
+        <?php endforeach; ?>
+    </select>
+
     <label for="visibility">Visibilité de mes informations *</label>
     <select id="visibility" name="visibility" required data-label="Visibilité">
         <option value="public" <?= ($val['visibility'] ?? 'public') === 'public' ? 'selected' : '' ?>>Afficher mon nom et mon téléphone</option>

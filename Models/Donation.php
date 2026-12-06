@@ -11,8 +11,9 @@ class Donation
     private $visibility;
     private $kind;
     private $amount;
+    private $requestId;
 
-    public function __construct($userId = null, $bloodGroup = '', $quantity = '', $description = '', $visibility = 'public', $id = null, $kind = 'blood', $amount = '')
+    public function __construct($userId = null, $bloodGroup = '', $quantity = '', $description = '', $visibility = 'public', $id = null, $kind = 'blood', $amount = '', $requestId = null)
     {
         $this->id = $id;
         $this->userId = $userId;
@@ -22,6 +23,7 @@ class Donation
         $this->visibility = $visibility;
         $this->kind = $kind;
         $this->amount = $amount;
+        $this->requestId = $requestId;
     }
 
     public function getId() { return $this->id; }
@@ -32,6 +34,7 @@ class Donation
     public function getVisibility() { return $this->visibility; }
     public function getKind() { return $this->kind; }
     public function getAmount() { return $this->amount; }
+    public function getRequestId() { return $this->requestId; }
 
     public function setId($id) { $this->id = $id; }
     public function setUserId($userId) { $this->userId = $userId; }
@@ -41,6 +44,7 @@ class Donation
     public function setVisibility($visibility) { $this->visibility = $visibility; }
     public function setKind($kind) { $this->kind = $kind; }
     public function setAmount($amount) { $this->amount = $amount; }
+    public function setRequestId($requestId) { $this->requestId = $requestId; }
 
     public static function fromArray(array $d)
     {
@@ -53,6 +57,7 @@ class Donation
         $objet->setVisibility(trim((string) ($d['visibility'] ?? 'public')));
         $objet->setKind(trim((string) ($d['kind'] ?? 'blood')));
         $objet->setAmount(str_replace(',', '.', trim((string) ($d['amount'] ?? ''))));
+        $objet->setRequestId(isset($d['request_id']) && $d['request_id'] !== '' ? (int) $d['request_id'] : null);
         return $objet;
     }
 
@@ -67,6 +72,7 @@ class Donation
             'visibility' => $this->visibility,
             'kind' => $this->kind,
             'amount' => $this->amount,
+            'request_id' => $this->requestId,
         ];
     }
 }

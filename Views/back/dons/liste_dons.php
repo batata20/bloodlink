@@ -20,7 +20,7 @@ require_once __DIR__ . '/../partials/debut.php';
             <thead>
                 <tr>
                     <th data-sort>Donneur</th><th data-sort>Type</th><th data-sort>Détail</th>
-                    <th>Description</th><th data-sort>Visibilité</th><th data-sort>Date</th>
+                    <th data-sort>Demande</th><th>Description</th><th data-sort>Visibilité</th><th data-sort>Date</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -32,6 +32,7 @@ require_once __DIR__ . '/../partials/debut.php';
                     <td><?= $ligne['kind'] === 'money'
                         ? e(number_format((float) $ligne['amount'], 2, ',', ' ')) . ' DT'
                         : e($ligne['blood_group']) . ' · ' . (int) $ligne['quantity'] . ' poche(s)' ?></td>
+                    <td><?= $ligne['request_id'] ? '#' . (int) $ligne['request_id'] . ' ' . e($ligne['demande_sujet']) : '—' ?></td>
                     <td><?= e(mb_strimwidth((string) $ligne['description'], 0, 60, '…')) ?></td>
                     <td><?= badge('visibility', $ligne['visibility']) ?></td>
                     <td><?= e(dateFr($ligne['created_at'])) ?></td>
