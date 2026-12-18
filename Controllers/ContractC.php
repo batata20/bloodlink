@@ -28,7 +28,7 @@ class ContractC
 
     public function listeContracts()
     {
-        $sql = "SELECT ct.*, s.name AS sponsor,
+        $sql = "SELECT ct.*, s.name AS sponsor, s.email AS sponsor_email,
                        CASE WHEN ct.status = 'active' AND ct.end_date < CURDATE()
                             THEN 'expired' ELSE ct.status END AS statut_effectif,
                        DATEDIFF(ct.end_date, CURDATE()) AS jours_restants
