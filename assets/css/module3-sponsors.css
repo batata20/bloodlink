@@ -1,0 +1,48 @@
+/* Styles limités aux écrans du module Sponsors. */
+.bl-sponsor-form, .bl-sponsor-detail { max-width: 960px; }
+.bl-sponsor-form h3, .bl-sponsor-detail h3 { color: var(--navy, #14385f); font-size: 1rem; margin-top: 24px; }
+.bl-form-grid, .bl-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.bl-sponsor-form input[type=url] { width: 100%; padding: 10px 12px; border: 1px solid var(--border, #dfe5ee); border-radius: 6px; font: inherit; }
+.bl-sponsor-form input[type=file] { max-width: 100%; font: inherit; }
+.bl-sponsor-form small { display: block; margin-top: 6px; }
+.bl-sponsor-form .form-actions { margin-top: 24px; }
+.bl-logo { display: block; width: 84px; height: 84px; flex: 0 0 auto; object-fit: contain; padding: 8px; background: #fff; border: 1px solid #dfe5ee; border-radius: 12px; }
+.bl-logo-placeholder { display: grid; place-items: center; background: #eaf0f8; color: #14385f; font-weight: 750; font-size: 24px; }
+.bl-logo-large { width: 108px; height: 108px; }
+.bl-logo-small { width: 50px; height: 50px; font-size: 15px; padding: 4px; border-radius: 9px; }
+.bl-logo-public { width: 92px; height: 92px; }
+.bl-logo-upload, .bl-sponsor-identity, .bl-sponsor-header { display: flex; align-items: center; gap: 14px; }
+.bl-logo-upload { padding: 14px; border: 1px dashed #cbd5e1; border-radius: 10px; flex-wrap: wrap; }
+.bl-logo-upload > div { min-width: 0; flex: 1 1 250px; }
+.bl-checkbox { display: flex; align-items: center; gap: 8px; }
+.bl-checkbox input { width: auto; }
+.bl-sponsor-header { margin: 20px 0 24px; flex-wrap: wrap; }
+.bl-sponsor-header > div { flex: 1 1 180px; min-width: 0; }
+.bl-sponsor-header h2 { margin: 0 0 4px; overflow-wrap: anywhere; }
+.bl-sponsor-header p { margin: 4px 0 8px; }
+.bl-detail-panel { padding: 18px; border: 1px solid var(--border, #dfe5ee); border-radius: 12px; min-width: 0; }
+.bl-detail-panel h3 { margin: 0 0 14px; }
+.bl-detail-panel dt { font-size: 13px; color: var(--muted, #6b7280); }
+.bl-detail-panel dd { margin: 3px 0 14px; overflow-wrap: anywhere; }
+.bl-partners-intro { padding: 44px 0 32px; color: #14385f; background: #f3f6fa; border-bottom: 1px solid #dfe5ee; }
+.bl-partners-intro h1 { font-size: clamp(28px, 4vw, 40px); margin: 0 0 8px; }
+.bl-partners-intro p { max-width: 600px; margin: 0; color: #526177; }
+.bl-partners-filter { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin: 0 0 24px; }
+.bl-partners-filter > div { flex: 1 1 240px; }
+.bl-partners-filter label { margin-top: 0; }
+.bl-partner-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 20px; }
+.bl-partner-card { border: 1px solid #dfe5ee; border-radius: 14px; background: #fff; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 3px 12px #14385f0b; }
+.bl-partner-brand { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; padding: 22px; background: #f3f6fa; }
+.bl-partner-brand .badge { flex-shrink: 0; }
+.bl-partner-content { padding: 20px; display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.bl-partner-sector { margin: 0 0 5px; color: #2e6ba6; font-size: 13px; font-weight: 600; }
+.bl-partner-content h2 { font-size: 21px; margin: 0 0 12px; overflow-wrap: anywhere; }
+.bl-description { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0; }
+.bl-partner-location { font-size: 14px; color: #526177; overflow-wrap: anywhere; }
+.bl-partner-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid #dfe5ee; }
+.bl-partner-footer p { margin: 0 0 10px; }
+@media (max-width: 650px) {
+  .bl-form-grid, .bl-detail-grid { grid-template-columns: 1fr; gap: 12px; }
+  .bl-partner-brand { padding: 16px; }
+  .bl-partner-grid { grid-template-columns: 1fr; }
+}

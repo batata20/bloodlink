@@ -51,7 +51,7 @@ require_once __DIR__ . '/../partials/debut.php';
         <table>
             <thead>
                 <tr>
-                    <th data-sort>Référence</th><th data-sort>Sponsor</th><th data-sort>Fin</th><th data-sort>Montant (DT)</th><th data-sort>Statut</th>
+                    <th data-sort>Référence</th><th data-sort>Sponsor</th><th data-sort>E-mail du sponsor</th><th data-sort>Fin</th><th data-sort>Montant (DT)</th><th data-sort>Statut</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -59,7 +59,8 @@ require_once __DIR__ . '/../partials/debut.php';
                 <?php foreach ($lignes as $ligne): ?>
                 <tr>
                     <td><?= e(mb_strimwidth((string) ($ligne['reference'] ?? ''), 0, 70, '…')) ?></td>
-                    <td><?= e(mb_strimwidth((string) ($ligne['sponsor'] ?? ''), 0, 70, '…')) ?></td>
+                    <td><a href="../sponsors/fiche_sponsor.php?id=<?= (int) $ligne['sponsor_id'] ?>"><?= e(mb_strimwidth((string) ($ligne['sponsor'] ?? ''), 0, 70, '…')) ?></a></td>
+                    <td><?= e($ligne['sponsor_email'] ?? 'Non renseigné') ?></td>
                     <td><?= e(dateFr($ligne['end_date'] ?? null)) ?></td>
                     <td><?= e(number_format((float) ($ligne['amount'] ?? 0), 2, ',', ' ')) ?> DT</td>
                     <td><?= badge('contract', $ligne['statut_effectif']) ?>
